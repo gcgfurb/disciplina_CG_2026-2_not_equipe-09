@@ -1,0 +1,416 @@
+{
+  "version": "1.0",
+  "uid": "@TREE-FURB-001",
+  "object_class": "Scene",
+  "external_repository": null,
+  "extra": {
+    "editor": {
+      "selected_node": "@NODE-FURB-CUBE"
+    },
+    "filename": "cubo-furb.scene.json",
+    "viewport_layout": {
+      "mode": 1,
+      "viewports": [
+        {
+          "name": "perspective",
+          "viewport": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "render_settings": null,
+          "editor_camera": {
+            "object_class": "Camera",
+            "uid": "@CAM-FURB-EDITOR",
+            "layers": 255,
+            "enabled": true,
+            "type": 1,
+            "eye": [
+              4.8,
+              3.4,
+              5.6
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "up": [
+              0,
+              1,
+              0
+            ],
+            "near": 0.1,
+            "far": 1000,
+            "fov": 45,
+            "aspect": 1,
+            "orthographic": [
+              -1,
+              1,
+              -1,
+              1
+            ],
+            "background_color": [
+              0.035,
+              0.055,
+              0.09,
+              1
+            ],
+            "frustum_size": 50,
+            "viewport": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "render_to_texture": false,
+            "frame": null,
+            "show_frame": true,
+            "clear_color": true,
+            "clear_depth": true
+          },
+          "scene_camera": null
+        }
+      ]
+    }
+  },
+  "root": {
+    "object_class": "SceneNode",
+    "name": "root",
+    "uid": "@NODE-FURB-ROOT",
+    "layers": 3,
+    "flags": {
+      "visible": true,
+      "is_static": false,
+      "selectable": true,
+      "locked": false
+    },
+    "children": [
+      {
+        "object_class": "SceneNode",
+        "name": "Cubo FURB",
+        "uid": "@NODE-FURB-CUBE",
+        "layers": 3,
+        "material": {
+          "uid": "@MAT-FURB-CUBE",
+          "material_class": "StandardMaterial",
+          "color": [
+            1,
+            1,
+            1
+          ],
+          "opacity": 1,
+          "textures": {},
+          "specular_factor": 0.35,
+          "specular_gloss": 32,
+          "reflection_factor": 0.05,
+          "use_scene_ambient": true,
+          "flags": {
+            "alpha_test": false,
+            "alpha_test_shadows": false,
+            "two_sided": false,
+            "flip_normals": false,
+            "depth_test": true,
+            "depth_write": true,
+            "ignore_lights": false,
+            "cast_shadows": true,
+            "receive_shadows": true,
+            "ignore_frustum": false
+          }
+        },
+        "flags": {
+          "visible": true,
+          "is_static": false,
+          "selectable": true,
+          "locked": false
+        },
+        "components": [
+          [
+            "Transform",
+            {
+              "object_class": "Transform",
+              "uid": "@COMP-FURB-CUBE-TRANSFORM",
+              "position": [
+                0,
+                0.1,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scaling": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          [
+            "GeometricPrimitive",
+            {
+              "object_class": "GeometricPrimitive",
+              "uid": "@COMP-FURB-CUBE-GEOMETRY",
+              "enabled": true,
+              "size": 2.2,
+              "subdivisions": 1,
+              "geometry": 1,
+              "primitive": -1,
+              "point_size": 0.1
+            }
+          ],
+          [
+            "Script",
+            {
+              "object_class": "Script",
+              "uid": "@COMP-FURB-CUBE-SCRIPT",
+              "enabled": true,
+              "code": "//@cubo_furb\nthis.createProperty(\"velocidadeY\", 0.8, {type:\"number\", widget:\"slider\", min:0, max:3, step:0.05});\nthis.createProperty(\"velocidadeX\", 0.2, {type:\"number\", widget:\"slider\", min:0, max:1, step:0.05});\n\nvar textureName = \"logo-furb.png\";\nvar logoData = \"data:image/png;base64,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\";\n\nfunction applyTexture()\n{\n  if(!node.material)\n    return;\n  node.material.setTexture(\"color\", textureName);\n  node.material.needsUpdate = true;\n  scene.refresh();\n}\n\nfunction ensureTexture()\n{\n  if(ONE.ResourcesManager.getResource(textureName))\n  {\n    applyTexture();\n    return;\n  }\n\n  var image = new Image();\n  image.onload = function()\n  {\n    var texture = GL.Texture.fromImage(image, {\n      wrap: gl.CLAMP_TO_EDGE,\n      minFilter: gl.LINEAR,\n      magFilter: gl.LINEAR\n    });\n    ONE.ResourcesManager.registerResource(textureName, texture);\n    applyTexture();\n  };\n  image.src = logoData;\n}\n\nthis.onAwake = function()\n{\n  ensureTexture();\n};\n\nthis.onStart = function()\n{\n  ensureTexture();\n};\n\nthis.onUpdate = function(dt)\n{\n  transform.rotateY(this.velocidadeY * dt);\n  transform.rotateX(this.velocidadeX * dt);\n  scene.refresh();\n};",
+              "properties": {
+                "velocidadeY": 0.8,
+                "velocidadeX": 0.2
+              }
+            }
+          ]
+        ],
+        "children": []
+      },
+      {
+        "object_class": "SceneNode",
+        "name": "Piso",
+        "uid": "@NODE-FURB-FLOOR",
+        "layers": 3,
+        "material": {
+          "uid": "@MAT-FURB-FLOOR",
+          "material_class": "StandardMaterial",
+          "color": [
+            0.12,
+            0.15,
+            0.21
+          ],
+          "opacity": 1,
+          "textures": {},
+          "specular_factor": 0.08,
+          "specular_gloss": 8,
+          "reflection_factor": 0,
+          "use_scene_ambient": true,
+          "flags": {
+            "alpha_test": false,
+            "alpha_test_shadows": false,
+            "two_sided": false,
+            "flip_normals": false,
+            "depth_test": true,
+            "depth_write": true,
+            "ignore_lights": false,
+            "cast_shadows": false,
+            "receive_shadows": true,
+            "ignore_frustum": false
+          }
+        },
+        "flags": {
+          "visible": true,
+          "is_static": true,
+          "selectable": true,
+          "locked": false
+        },
+        "components": [
+          [
+            "Transform",
+            {
+              "object_class": "Transform",
+              "uid": "@COMP-FURB-FLOOR-TRANSFORM",
+              "position": [
+                0,
+                -1.15,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scaling": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          [
+            "GeometricPrimitive",
+            {
+              "object_class": "GeometricPrimitive",
+              "uid": "@COMP-FURB-FLOOR-GEOMETRY",
+              "enabled": true,
+              "size": 12,
+              "subdivisions": 10,
+              "geometry": 2,
+              "primitive": -1,
+              "point_size": 0.1
+            }
+          ]
+        ],
+        "children": []
+      }
+    ],
+    "components": [
+      [
+        "GlobalInfo",
+        {
+          "object_class": "GlobalInfo",
+          "uid": "@COMP-FURB-GLOBAL",
+          "ambient_color": [
+            0.34,
+            0.38,
+            0.48
+          ],
+          "textures": {}
+        }
+      ],
+      [
+        "Camera",
+        {
+          "object_class": "Camera",
+          "uid": "@COMP-FURB-CAMERA",
+          "layers": 255,
+          "enabled": true,
+          "type": 1,
+          "eye": [
+            4.8,
+            3.4,
+            5.6
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "near": 0.1,
+          "far": 1000,
+          "fov": 45,
+          "aspect": 1,
+          "orthographic": [
+            -1,
+            1,
+            -1,
+            1
+          ],
+          "background_color": [
+            0.035,
+            0.055,
+            0.09,
+            1
+          ],
+          "frustum_size": 50,
+          "viewport": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "render_to_texture": false,
+          "frame": null,
+          "show_frame": true,
+          "clear_color": true,
+          "clear_depth": true
+        }
+      ],
+      [
+        "Light",
+        {
+          "object_class": "Light",
+          "uid": "@COMP-FURB-LIGHT",
+          "enabled": true,
+          "illuminated_layers": 255,
+          "near": 0.1,
+          "far": 100,
+          "angle": 45,
+          "angle_end": 60,
+          "constant_diffuse": false,
+          "use_specular": true,
+          "att_start": 0,
+          "att_end": 100,
+          "attenuation_type": 2,
+          "offset": 0,
+          "projective_texture": null,
+          "use_target": false,
+          "intensity": 1.35,
+          "frustum_size": 18,
+          "cast_shadows": true,
+          "shadow_bias": 0.002,
+          "shadowmap_resolution": 1024,
+          "shadow_type": "hard",
+          "force_light_matrix": false,
+          "extra_texture": null,
+          "type": 3,
+          "position": [
+            5,
+            7,
+            4
+          ],
+          "target": [
+            0,
+            0,
+            0
+          ],
+          "extra": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "color": [
+            1,
+            0.96,
+            0.9
+          ],
+          "spot_cone": true
+        }
+      ],
+      [
+        "CameraController",
+        {
+          "object_class": "CameraController",
+          "uid": "@COMP-FURB-CAMERA-CONTROLLER",
+          "enabled": true,
+          "no_button_action": 0,
+          "left_button_action": 1,
+          "right_button_action": 10,
+          "middle_button_action": 10,
+          "mouse_wheel_action": 15,
+          "keyboard_walk": false,
+          "keyboard_walk_plane": false,
+          "lock_mouse": false,
+          "rot_speed": 1,
+          "walk_speed": 10,
+          "wheel_speed": 1,
+          "smooth": true,
+          "render_crosshair": false
+        }
+      ]
+    ]
+  },
+  "layer_names": [
+    "main",
+    "secondary"
+  ],
+  "global_scripts": [],
+  "external_scripts": [],
+  "preloaded_resources": {},
+  "texture_atlas": null,
+  "local_resources": {}
+}

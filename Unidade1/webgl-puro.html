@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Cubo com WebGL puro</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #222; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="glcanvas"></canvas>
+<script>
+const canvas = document.getElementById('glcanvas');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+const gl = canvas.getContext('webgl');
+
+if (!gl) {
+  alert('WebGL não suportado neste navegador.');
+}
+
+// ---------- Shaders ----------
+const vsSource = `
+  attribute vec3 aPosition;
+  attribute vec3 aNormal;
+  attribute vec2 aTexCoord;
+  uniform mat4 uModelViewMatrix;
+  uniform mat4 uProjectionMatrix;
+  uniform mat4 uNormalMatrix;
+  varying vec2 vTexCoord;
+  varying vec3 vNormal;
+  void main() {
+    gl_Position = uProjectionMatrix * uModelViewMatrix * vec4(aPosition, 1.0);
+    vTexCoord = aTexCoord;
+    vNormal = mat3(uNormalMatrix) * aNormal;
+  }
+`;
+
+const fsSource = `
+  precision mediump float;
+  varying vec2 vTexCoord;
+  varying vec3 vNormal;
+  uniform sampler2D uSampler;
+  uniform vec3 uLightDir;
+  void main() {
+    vec4 texColor = texture2D(uSampler, vTexCoord);
+    vec3 normal = normalize(vNormal);
+    float diffuse = max(dot(normal, uLightDir), 0.0);
+    float ambient = 0.35;
+    float light = ambient + diffuse * (1.0 - ambient);
+    gl_FragColor = vec4(texColor.rgb * light, texColor.a);
+  }
+`;
+
+function compileShader(gl, type, source) {
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    console.error(gl.getShaderInfoLog(shader));
+    gl.deleteShader(shader);
+    return null;
+  }
+  return shader;
+}
+
+const vertexShader = compileShader(gl, gl.VERTEX_SHADER, vsSource);
+const fragmentShader = compileShader(gl, gl.FRAGMENT_SHADER, fsSource);
+
+const program = gl.createProgram();
+gl.attachShader(program, vertexShader);
+gl.attachShader(program, fragmentShader);
+gl.linkProgram(program);
+if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+  console.error(gl.getProgramInfoLog(program));
+}
+gl.useProgram(program);
+
+// ---------- Geometria do cubo ----------
+// 6 faces, cada uma com 4 vértices (posição + normal + coordenada de textura)
+const cubePositions = new Float32Array([
+  // Frente
+  -1, -1,  1,   1, -1,  1,   1,  1,  1,  -1,  1,  1,
+  // Trás
+  -1, -1, -1,  -1,  1, -1,   1,  1, -1,   1, -1, -1,
+  // Topo
+  -1,  1, -1,  -1,  1,  1,   1,  1,  1,   1,  1, -1,
+  // Base
+  -1, -1, -1,   1, -1, -1,   1, -1,  1,  -1, -1,  1,
+  // Direita
+   1, -1, -1,   1,  1, -1,   1,  1,  1,   1, -1,  1,
+  // Esquerda
+  -1, -1, -1,  -1, -1,  1,  -1,  1,  1,  -1,  1, -1,
+]);
+
+const cubeNormals = new Float32Array([
+   0,  0,  1,   0,  0,  1,   0,  0,  1,   0,  0,  1, // frente
+   0,  0, -1,   0,  0, -1,   0,  0, -1,   0,  0, -1, // trás
+   0,  1,  0,   0,  1,  0,   0,  1,  0,   0,  1,  0, // topo
+   0, -1,  0,   0, -1,  0,   0, -1,  0,   0, -1,  0, // base
+   1,  0,  0,   1,  0,  0,   1,  0,  0,   1,  0,  0, // direita
+  -1,  0,  0,  -1,  0,  0,  -1,  0,  0,  -1,  0,  0, // esquerda
+]);
+
+const cubeTexCoords = new Float32Array([
+  // Cada face usa a imagem inteira (0,0 a 1,1)
+  0, 0,  1, 0,  1, 1,  0, 1, // frente
+  0, 0,  1, 0,  1, 1,  0, 1, // trás
+  0, 0,  1, 0,  1, 1,  0, 1, // topo
+  0, 0,  1, 0,  1, 1,  0, 1, // base
+  0, 0,  1, 0,  1, 1,  0, 1, // direita
+  0, 0,  1, 0,  1, 1,  0, 1, // esquerda
+]);
+
+const cubeIndices = new Uint16Array([
+   0,  1,  2,   0,  2,  3, // frente
+   4,  5,  6,   4,  6,  7, // trás
+   8,  9, 10,   8, 10, 11, // topo
+  12, 13, 14,  12, 14, 15, // base
+  16, 17, 18,  16, 18, 19, // direita
+  20, 21, 22,  20, 22, 23, // esquerda
+]);
+
+// ---------- Geometria do piso ----------
+const floorSize = 6;
+const floorRepeat = 6;
+const floorPositions = new Float32Array([
+  -floorSize, 0, -floorSize,
+   floorSize, 0, -floorSize,
+   floorSize, 0,  floorSize,
+  -floorSize, 0,  floorSize,
+]);
+const floorNormals = new Float32Array([
+  0, 1, 0,  0, 1, 0,  0, 1, 0,  0, 1, 0,
+]);
+const floorTexCoords = new Float32Array([
+  0, 0,  floorRepeat, 0,  floorRepeat, floorRepeat,  0, floorRepeat,
+]);
+const floorIndices = new Uint16Array([0, 1, 2, 0, 2, 3]);
+
+function createBuffer(gl, data, target) {
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(target, buffer);
+  gl.bufferData(target, data, gl.STATIC_DRAW);
+  return buffer;
+}
+
+const cubeBuffers = {
+  position: createBuffer(gl, cubePositions, gl.ARRAY_BUFFER),
+  normal: createBuffer(gl, cubeNormals, gl.ARRAY_BUFFER),
+  texCoord: createBuffer(gl, cubeTexCoords, gl.ARRAY_BUFFER),
+  index: createBuffer(gl, cubeIndices, gl.ELEMENT_ARRAY_BUFFER),
+  count: cubeIndices.length,
+};
+
+const floorBuffers = {
+  position: createBuffer(gl, floorPositions, gl.ARRAY_BUFFER),
+  normal: createBuffer(gl, floorNormals, gl.ARRAY_BUFFER),
+  texCoord: createBuffer(gl, floorTexCoords, gl.ARRAY_BUFFER),
+  index: createBuffer(gl, floorIndices, gl.ELEMENT_ARRAY_BUFFER),
+  count: floorIndices.length,
+};
+
+const aPosition = gl.getAttribLocation(program, 'aPosition');
+const aNormal = gl.getAttribLocation(program, 'aNormal');
+const aTexCoord = gl.getAttribLocation(program, 'aTexCoord');
+gl.enableVertexAttribArray(aPosition);
+gl.enableVertexAttribArray(aNormal);
+gl.enableVertexAttribArray(aTexCoord);
+
+function bindMesh(mesh) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.position);
+  gl.vertexAttribPointer(aPosition, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.normal);
+  gl.vertexAttribPointer(aNormal, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.texCoord);
+  gl.vertexAttribPointer(aTexCoord, 2, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.index);
+}
+
+// ---------- Textura do cubo (logo da FURB) ----------
+// Imagem embutida como data URI: evita qualquer bloqueio de CORS/segurança do
+// navegador ao usar a imagem como textura WebGL.
+const logoDataUri = 'data:image/png;base64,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';
+
+function loadTexture(src, { repeat = false } = {}) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([200, 200, 200, 255]));
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+
+  const image = new Image();
+  image.onload = () => {
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+  };
+  image.src = src;
+  return tex;
+}
+
+// ---------- Textura do piso (xadrez gerado em canvas) ----------
+function createCheckerTexture() {
+  const size = 64;
+  const squares = 8;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  const step = size / squares;
+  for (let y = 0; y < squares; y++) {
+    for (let x = 0; x < squares; x++) {
+      ctx.fillStyle = (x + y) % 2 === 0 ? '#999999' : '#666666';
+      ctx.fillRect(x * step, y * step, step, step);
+    }
+  }
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  return tex;
+}
+
+const cubeTexture = loadTexture(logoDataUri);
+const floorTexture = createCheckerTexture();
+
+// ---------- Matrizes ----------
+function perspective(fovy, aspect, near, far) {
+  const f = 1.0 / Math.tan(fovy / 2);
+  const out = new Float32Array(16);
+  out[0] = f / aspect;
+  out[5] = f;
+  out[10] = (far + near) / (near - far);
+  out[11] = -1;
+  out[14] = (2 * far * near) / (near - far);
+  return out;
+}
+
+// Multiplicação de matrizes 4x4 no formato column-major usado pelo WebGL (out = a * b)
+function multiply(a, b) {
+  const out = new Float32Array(16);
+  const a00 = a[0],  a01 = a[1],  a02 = a[2],  a03 = a[3];
+  const a10 = a[4],  a11 = a[5],  a12 = a[6],  a13 = a[7];
+  const a20 = a[8],  a21 = a[9],  a22 = a[10], a23 = a[11];
+  const a30 = a[12], a31 = a[13], a32 = a[14], a33 = a[15];
+
+  for (let col = 0; col < 4; col++) {
+    const b0 = b[col * 4 + 0];
+    const b1 = b[col * 4 + 1];
+    const b2 = b[col * 4 + 2];
+    const b3 = b[col * 4 + 3];
+    out[col * 4 + 0] = a00 * b0 + a10 * b1 + a20 * b2 + a30 * b3;
+    out[col * 4 + 1] = a01 * b0 + a11 * b1 + a21 * b2 + a31 * b3;
+    out[col * 4 + 2] = a02 * b0 + a12 * b1 + a22 * b2 + a32 * b3;
+    out[col * 4 + 3] = a03 * b0 + a13 * b1 + a23 * b2 + a33 * b3;
+  }
+  return out;
+}
+
+function rotationY(angle) {
+  const c = Math.cos(angle), s = Math.sin(angle);
+  return new Float32Array([
+     c, 0, s, 0,
+     0, 1, 0, 0,
+    -s, 0, c, 0,
+     0, 0, 0, 1,
+  ]);
+}
+
+function rotationX(angle) {
+  const c = Math.cos(angle), s = Math.sin(angle);
+  return new Float32Array([
+    1, 0, 0, 0,
+    0, c, -s, 0,
+    0, s,  c, 0,
+    0, 0,  0, 1,
+  ]);
+}
+
+function translation(x, y, z) {
+  return new Float32Array([
+    1, 0, 0, 0,
+    0, 1, 0, 0,
+    0, 0, 1, 0,
+    x, y, z, 1,
+  ]);
+}
+
+function normalize3(v) {
+  const len = Math.hypot(v[0], v[1], v[2]);
+  return [v[0] / len, v[1] / len, v[2] / len];
+}
+
+function transformDirByRotation(v, m) {
+  return [
+    m[0] * v[0] + m[4] * v[1] + m[8]  * v[2],
+    m[1] * v[0] + m[5] * v[1] + m[9]  * v[2],
+    m[2] * v[0] + m[6] * v[1] + m[10] * v[2],
+  ];
+}
+
+const uModelViewMatrix = gl.getUniformLocation(program, 'uModelViewMatrix');
+const uProjectionMatrix = gl.getUniformLocation(program, 'uProjectionMatrix');
+const uNormalMatrix = gl.getUniformLocation(program, 'uNormalMatrix');
+const uSampler = gl.getUniformLocation(program, 'uSampler');
+const uLightDir = gl.getUniformLocation(program, 'uLightDir');
+
+gl.enable(gl.DEPTH_TEST);
+gl.clearColor(0.13, 0.13, 0.13, 1.0);
+
+// Câmera fixa, levemente inclinada para baixo para revelar o piso
+const cameraTilt = rotationX(0.35);
+const cameraDistance = translation(0, -0.6, -7);
+const viewMatrix = multiply(cameraDistance, cameraTilt);
+
+// Direção da luz (aponta da superfície em direção à fonte de luz), transformada para o espaço de câmera
+const lightDirWorld = normalize3([0.5, 0.8, 0.6]);
+const lightDirView = normalize3(transformDirByRotation(lightDirWorld, cameraTilt));
+
+let angle = 0;
+
+function render() {
+  angle += 0.01;
+
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+  const projectionMatrix = perspective(Math.PI / 4, canvas.width / canvas.height, 0.1, 100);
+  gl.uniformMatrix4fv(uProjectionMatrix, false, projectionMatrix);
+  gl.uniform3fv(uLightDir, lightDirView);
+
+  // --- Piso ---
+  bindMesh(floorBuffers);
+  const floorModel = translation(0, -1.5, 0);
+  const floorMV = multiply(viewMatrix, floorModel);
+  gl.uniformMatrix4fv(uModelViewMatrix, false, floorMV);
+  gl.uniformMatrix4fv(uNormalMatrix, false, cameraTilt);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, floorTexture);
+  gl.uniform1i(uSampler, 0);
+  gl.drawElements(gl.TRIANGLES, floorBuffers.count, gl.UNSIGNED_SHORT, 0);
+
+  // --- Cubo ---
+  bindMesh(cubeBuffers);
+  const spin = multiply(rotationY(angle), rotationX(angle * 0.6));
+  const cubeModel = multiply(translation(0, -0.2, 0), spin);
+  const cubeMV = multiply(viewMatrix, cubeModel);
+  const cubeNormalMatrix = multiply(cameraTilt, spin);
+  gl.uniformMatrix4fv(uModelViewMatrix, false, cubeMV);
+  gl.uniformMatrix4fv(uNormalMatrix, false, cubeNormalMatrix);
+  gl.bindTexture(gl.TEXTURE_2D, cubeTexture);
+  gl.uniform1i(uSampler, 0);
+  gl.drawElements(gl.TRIANGLES, cubeBuffers.count, gl.UNSIGNED_SHORT, 0);
+
+  requestAnimationFrame(render);
+}
+render();
+
+window.addEventListener('resize', () => {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+});
+</script>
+</body>
+</html>
