@@ -147,30 +147,9 @@ namespace gcgcg
       if (estadoTeclado.IsKeyPressed(Keys.Escape))
         Close();
 
-      #region Funções de apoio para o desenvolvimento. Não é do enunciado  
       if (estadoTeclado.IsKeyPressed(Keys.Space))
         spline.AtualizarSpline(new Ponto4D(), true);
 
-      if (estadoTeclado.IsKeyPressed(Keys.F))
-        Grafocena.GrafoCenaImprimir(mundo, grafoLista);
-      if (estadoTeclado.IsKeyPressed(Keys.T))
-      {
-        if (objetoSelecionado != null)
-          Console.WriteLine(objetoSelecionado);
-        else
-          Console.WriteLine("objetoSelecionado: MUNDO \n__________________________________\n");
-      }
-
-      if (estadoTeclado.IsKeyPressed(Keys.Right) && objetoSelecionado != null)
-      {
-        if (objetoSelecionado.PontosListaTamanho > 0)
-        {
-          objetoSelecionado.PontosAlterar(new Ponto4D(objetoSelecionado.PontosId(0).X + 0.005, objetoSelecionado.PontosId(0).Y, 0), 0);
-          objetoSelecionado.ObjetoAtualizar();
-        }
-      }
-
-      #endregion
       #endregion
 
       if (estadoTeclado.IsKeyDown(Keys.C)) spline.AtualizarSpline(new Ponto4D(0, 0.005), false);
@@ -179,20 +158,6 @@ namespace gcgcg
       if (estadoTeclado.IsKeyDown(Keys.D)) spline.AtualizarSpline(new Ponto4D(0.005, 0), false);
       if (estadoTeclado.IsKeyPressed(Keys.Equal) || estadoTeclado.IsKeyPressed(Keys.KeyPadAdd)) spline.SplineQtdPto(1);
       if (estadoTeclado.IsKeyPressed(Keys.Comma)) spline.SplineQtdPto(-1);
-
-      #region  Mouse
-      int janelaLargura = FramebufferSize.X;
-      int janelaAltura = FramebufferSize.Y;
-      Ponto4D mousePonto = new(MousePosition.X, MousePosition.Y);
-      Ponto4D sruPonto = Utilitario.NDC_TelaSRU(janelaLargura, janelaAltura, mousePonto);
-
-      if (estadoTeclado.IsKeyPressed(Keys.LeftShift) && objetoSelecionado != null && objetoSelecionado.PontosListaTamanho > 0)
-      {
-        objetoSelecionado.PontosAlterar(sruPonto, 0);
-        objetoSelecionado.ObjetoAtualizar();
-      }
-
-      #endregion
     }
 
     protected override void OnResize(ResizeEventArgs e)

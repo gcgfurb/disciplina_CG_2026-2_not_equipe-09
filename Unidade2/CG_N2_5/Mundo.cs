@@ -22,6 +22,15 @@ namespace gcgcg
     private char rotuloAtual = '?';
     private Dictionary<char, Objeto> grafoLista = [];
     private Objeto objetoSelecionado = null;
+    private const double raioMaior = 0.3;
+    private readonly Ponto4D centroMaior = new(0.3, 0.3);
+    private Retangulo retangulo;
+    private BBox bboxInterna;
+    private Ponto4D bboxIni, bboxFim;
+    private Circulo circuloMaior;
+    private Circulo circuloMenor;
+    private Ponto centroMenor;
+    private Ponto4D centro = new(0.3, 0.3);
     private Transformacao4D matrizGrafo = new();
 
 #if CG_Gizmo
@@ -82,36 +91,17 @@ namespace gcgcg
       // stopwatch.Start();
 #endif
 
-      #region Objeto: polígono qualquer, só para testes e ajudar no desenvolvimento  
-      List<Ponto4D> pontosPoligonoBandeiraA =
-      [
-        new Ponto4D(0.25, 0.25),
-        new Ponto4D(0.75, 0.25),
-        new Ponto4D(0.75, 0.75),
-        new Ponto4D(0.50, 0.50),
-        new Ponto4D(0.25, 0.75),
-      ];
-      objetoSelecionado = new Poligono(mundo, ref rotuloAtual, pontosPoligonoBandeiraA);
-      #endregion
-      #region NÃO USAR: declara um objeto filho ao polígono
-      objetoSelecionado = new Ponto(objetoSelecionado, ref rotuloAtual, new Ponto4D(0.50, 0.75));
-      #endregion
-      #region Objeto: retângulo  
-      objetoSelecionado = new Retangulo(mundo, ref rotuloAtual, new Ponto4D(-0.25, 0.25), new Ponto4D(-0.75, 0.75))
-      {
-        PrimitivaTipo = PrimitiveType.LineLoop
-      };
-      #endregion
-      #region Objeto: segmento de reta  
-      objetoSelecionado = new SegReta(mundo, ref rotuloAtual, new Ponto4D(-0.25, -0.25), new Ponto4D(-0.75, -0.75));
-      #endregion
-      #region Objeto: ponto  
-      objetoSelecionado = new Ponto(mundo, ref rotuloAtual, new Ponto4D(0.25, -0.25))
-      {
-        PrimitivaTipo = PrimitiveType.Points,
-        PrimitivaTamanho = 10
-      };
-      #endregion
+      // BBox interna do círculo maior: quadrado inscrito
+      double lado = Matematica.GerarPtosCirculoSimetrico(raioMaior);
+      bboxIni = new Ponto4D(centroMaior.X - lado, centroMaior.Y - lado);
+      bboxFim = new Ponto4D(centroMaior.X + lado, centroMaior.Y + lado);
+      bboxInterna = new BBox();
+      bboxInterna.Atualizar(new Transformacao4D(), [bboxIni, bboxFim]);
+      RetanguloMostrar();
+      circuloMaior = new Circulo(mundo, ref rotuloAtual, raioMaior, centroMaior);
+      circuloMenor = new Circulo(mundo, ref rotuloAtual, 0.1, centro);
+      centroMenor = new Ponto(mundo, ref rotuloAtual, centro) { PrimitivaTamanho = 5 };
+      objetoSelecionado = circuloMaior;
 
 #if CG_Privado
       #region Objeto: circulo - origem
@@ -174,55 +164,38 @@ namespace gcgcg
       if (estadoTeclado.IsKeyPressed(Keys.Escape))
         Close();
 
-      #region Funções de apoio para o desenvolvimento. Não é do enunciado  
-      if (estadoTeclado.IsKeyPressed(Keys.Space))
-        objetoSelecionado = Grafocena.GrafoCenaProximo(mundo, objetoSelecionado, grafoLista);
-
-      if (estadoTeclado.IsKeyPressed(Keys.F))
-        Grafocena.GrafoCenaImprimir(mundo, grafoLista);
-      if (estadoTeclado.IsKeyPressed(Keys.T))
-      {
-        if (objetoSelecionado != null)
-          Console.WriteLine(objetoSelecionado);
-        else
-          Console.WriteLine("objetoSelecionado: MUNDO \n__________________________________\n");
-      }
-
-      if (estadoTeclado.IsKeyPressed(Keys.C) && objetoSelecionado != null)
-      {
-        objetoSelecionado.ShaderObjeto = _shaderCiano;
-      }
-
-      if (estadoTeclado.IsKeyPressed(Keys.Right) && objetoSelecionado != null)
-      {
-        if (objetoSelecionado.PontosListaTamanho > 0)
-        {
-          objetoSelecionado.PontosAlterar(new Ponto4D(objetoSelecionado.PontosId(0).X + 0.005, objetoSelecionado.PontosId(0).Y, 0), 0);
-          objetoSelecionado.ObjetoAtualizar();
-        }
-      }
-
-      if (estadoTeclado.IsKeyPressed(Keys.R) && objetoSelecionado != null)
-      {
-        //FIXME: Spline limpa os pontos da Spline, mas não limpa pontos e poliedro de controle 
-        objetoSelecionado.PontosApagar();
-      }
-      #endregion
       #endregion
 
-      #region  Mouse
-      int janelaLargura = FramebufferSize.X;
-      int janelaAltura = FramebufferSize.Y;
-      Ponto4D mousePonto = new(MousePosition.X, MousePosition.Y);
-      Ponto4D sruPonto = Utilitario.NDC_TelaSRU(janelaLargura, janelaAltura, mousePonto);
+      if (estadoTeclado.IsKeyDown(Keys.C)) MoverMenor(0, 0.0005);
+      if (estadoTeclado.IsKeyDown(Keys.B)) MoverMenor(0, -0.0005);
+      if (estadoTeclado.IsKeyDown(Keys.E)) MoverMenor(-0.0005, 0);
+      if (estadoTeclado.IsKeyDown(Keys.D)) MoverMenor(0.0005, 0);
+    }
 
-      if (estadoTeclado.IsKeyPressed(Keys.LeftShift) && objetoSelecionado != null && objetoSelecionado.PontosListaTamanho > 0)
+    // só move se o novo centro estiver na BBox interna ou, se não, dentro do círculo maior
+    private void MoverMenor(double dx, double dy)
+    {
+      Ponto4D novo = new(centro.X + dx, centro.Y + dy);
+      bool dentroBBox = Matematica.Dentro(bboxInterna, novo);
+      if (dentroBBox || Matematica.DistanciaQuadrado(novo, centroMaior) <= raioMaior * raioMaior)
       {
-        objetoSelecionado.PontosAlterar(sruPonto, 0);
-        objetoSelecionado.ObjetoAtualizar();
+        centro = novo;
+        circuloMenor.Atualizar(centro);
+        centroMenor.PontosAlterar(centro, 0);
+        RetanguloMostrar(dentroBBox);
       }
+    }
 
-      #endregion
+    // o retângulo (BBox interna) só aparece enquanto o centro do menor está dentro dele
+    private void RetanguloMostrar(bool mostrar = true)
+    {
+      if (mostrar && retangulo == null)
+        retangulo = new Retangulo(mundo, ref rotuloAtual, bboxIni, bboxFim) { PrimitivaTipo = PrimitiveType.LineLoop };
+      else if (!mostrar && retangulo != null)
+      {
+        retangulo.ObjetoRemover();
+        retangulo = null;
+      }
     }
 
     protected override void OnResize(ResizeEventArgs e)
