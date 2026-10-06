@@ -22,6 +22,7 @@ namespace gcgcg
     private char rotuloAtual = '?';
     private Dictionary<char, Objeto> grafoLista = [];
     private Objeto objetoSelecionado = null;
+    private Spline spline;
     private Transformacao4D matrizGrafo = new();
 
 #if CG_Gizmo
@@ -82,36 +83,8 @@ namespace gcgcg
       // stopwatch.Start();
 #endif
 
-      #region Objeto: polígono qualquer, só para testes e ajudar no desenvolvimento  
-      List<Ponto4D> pontosPoligonoBandeiraA =
-      [
-        new Ponto4D(0.25, 0.25),
-        new Ponto4D(0.75, 0.25),
-        new Ponto4D(0.75, 0.75),
-        new Ponto4D(0.50, 0.50),
-        new Ponto4D(0.25, 0.75),
-      ];
-      objetoSelecionado = new Poligono(mundo, ref rotuloAtual, pontosPoligonoBandeiraA);
-      #endregion
-      #region NÃO USAR: declara um objeto filho ao polígono
-      objetoSelecionado = new Ponto(objetoSelecionado, ref rotuloAtual, new Ponto4D(0.50, 0.75));
-      #endregion
-      #region Objeto: retângulo  
-      objetoSelecionado = new Retangulo(mundo, ref rotuloAtual, new Ponto4D(-0.25, 0.25), new Ponto4D(-0.75, 0.75))
-      {
-        PrimitivaTipo = PrimitiveType.LineLoop
-      };
-      #endregion
-      #region Objeto: segmento de reta  
-      objetoSelecionado = new SegReta(mundo, ref rotuloAtual, new Ponto4D(-0.25, -0.25), new Ponto4D(-0.75, -0.75));
-      #endregion
-      #region Objeto: ponto  
-      objetoSelecionado = new Ponto(mundo, ref rotuloAtual, new Ponto4D(0.25, -0.25))
-      {
-        PrimitivaTipo = PrimitiveType.Points,
-        PrimitivaTamanho = 10
-      };
-      #endregion
+      spline = new Spline(mundo, ref rotuloAtual);
+      objetoSelecionado = spline;
 
 #if CG_Privado
       #region Objeto: circulo - origem
@@ -176,7 +149,7 @@ namespace gcgcg
 
       #region Funções de apoio para o desenvolvimento. Não é do enunciado  
       if (estadoTeclado.IsKeyPressed(Keys.Space))
-        objetoSelecionado = Grafocena.GrafoCenaProximo(mundo, objetoSelecionado, grafoLista);
+        spline.AtualizarSpline(new Ponto4D(), true);
 
       if (estadoTeclado.IsKeyPressed(Keys.F))
         Grafocena.GrafoCenaImprimir(mundo, grafoLista);
@@ -188,11 +161,6 @@ namespace gcgcg
           Console.WriteLine("objetoSelecionado: MUNDO \n__________________________________\n");
       }
 
-      if (estadoTeclado.IsKeyPressed(Keys.C) && objetoSelecionado != null)
-      {
-        objetoSelecionado.ShaderObjeto = _shaderCiano;
-      }
-
       if (estadoTeclado.IsKeyPressed(Keys.Right) && objetoSelecionado != null)
       {
         if (objetoSelecionado.PontosListaTamanho > 0)
@@ -202,13 +170,15 @@ namespace gcgcg
         }
       }
 
-      if (estadoTeclado.IsKeyPressed(Keys.R) && objetoSelecionado != null)
-      {
-        //FIXME: Spline limpa os pontos da Spline, mas não limpa pontos e poliedro de controle 
-        objetoSelecionado.PontosApagar();
-      }
       #endregion
       #endregion
+
+      if (estadoTeclado.IsKeyDown(Keys.C)) spline.AtualizarSpline(new Ponto4D(0, 0.005), false);
+      if (estadoTeclado.IsKeyDown(Keys.B)) spline.AtualizarSpline(new Ponto4D(0, -0.005), false);
+      if (estadoTeclado.IsKeyDown(Keys.E)) spline.AtualizarSpline(new Ponto4D(-0.005, 0), false);
+      if (estadoTeclado.IsKeyDown(Keys.D)) spline.AtualizarSpline(new Ponto4D(0.005, 0), false);
+      if (estadoTeclado.IsKeyPressed(Keys.Equal) || estadoTeclado.IsKeyPressed(Keys.KeyPadAdd)) spline.SplineQtdPto(1);
+      if (estadoTeclado.IsKeyPressed(Keys.Comma)) spline.SplineQtdPto(-1);
 
       #region  Mouse
       int janelaLargura = FramebufferSize.X;
