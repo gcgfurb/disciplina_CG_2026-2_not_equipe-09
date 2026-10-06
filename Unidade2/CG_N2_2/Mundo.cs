@@ -22,6 +22,9 @@ namespace gcgcg
     private char rotuloAtual = '?';
     private Dictionary<char, Objeto> grafoLista = [];
     private Objeto objetoSelecionado = null;
+    private readonly PrimitiveType[] primitivas = [PrimitiveType.Points, PrimitiveType.Lines, PrimitiveType.LineLoop,
+      PrimitiveType.LineStrip, PrimitiveType.Triangles, PrimitiveType.TriangleStrip, PrimitiveType.TriangleFan];
+    private int primitivaAtual = 0;
     private Transformacao4D matrizGrafo = new();
 
 #if CG_Gizmo
@@ -82,36 +85,7 @@ namespace gcgcg
       // stopwatch.Start();
 #endif
 
-      #region Objeto: polígono qualquer, só para testes e ajudar no desenvolvimento  
-      List<Ponto4D> pontosPoligonoBandeiraA =
-      [
-        new Ponto4D(0.25, 0.25),
-        new Ponto4D(0.75, 0.25),
-        new Ponto4D(0.75, 0.75),
-        new Ponto4D(0.50, 0.50),
-        new Ponto4D(0.25, 0.75),
-      ];
-      objetoSelecionado = new Poligono(mundo, ref rotuloAtual, pontosPoligonoBandeiraA);
-      #endregion
-      #region NÃO USAR: declara um objeto filho ao polígono
-      objetoSelecionado = new Ponto(objetoSelecionado, ref rotuloAtual, new Ponto4D(0.50, 0.75));
-      #endregion
-      #region Objeto: retângulo  
-      objetoSelecionado = new Retangulo(mundo, ref rotuloAtual, new Ponto4D(-0.25, 0.25), new Ponto4D(-0.75, 0.75))
-      {
-        PrimitivaTipo = PrimitiveType.LineLoop
-      };
-      #endregion
-      #region Objeto: segmento de reta  
-      objetoSelecionado = new SegReta(mundo, ref rotuloAtual, new Ponto4D(-0.25, -0.25), new Ponto4D(-0.75, -0.75));
-      #endregion
-      #region Objeto: ponto  
-      objetoSelecionado = new Ponto(mundo, ref rotuloAtual, new Ponto4D(0.25, -0.25))
-      {
-        PrimitivaTipo = PrimitiveType.Points,
-        PrimitivaTamanho = 10
-      };
-      #endregion
+      objetoSelecionado = new Retangulo(mundo, ref rotuloAtual);
 
 #if CG_Privado
       #region Objeto: circulo - origem
@@ -176,7 +150,11 @@ namespace gcgcg
 
       #region Funções de apoio para o desenvolvimento. Não é do enunciado  
       if (estadoTeclado.IsKeyPressed(Keys.Space))
-        objetoSelecionado = Grafocena.GrafoCenaProximo(mundo, objetoSelecionado, grafoLista);
+      {
+        // alterna a primitiva geométrica
+        primitivaAtual = (primitivaAtual + 1) % primitivas.Length;
+        objetoSelecionado.PrimitivaTipo = primitivas[primitivaAtual];
+      }
 
       if (estadoTeclado.IsKeyPressed(Keys.F))
         Grafocena.GrafoCenaImprimir(mundo, grafoLista);
