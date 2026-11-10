@@ -316,11 +316,9 @@ namespace gcgcg
 
         Ponto4D sruPonto = Utilitario.NDC_TelaSRU(FramebufferSize.X, FramebufferSize.Y, new Ponto4D(MousePosition.X, MousePosition.Y));
         Console.WriteLine("Vector2 mousePosition (NDC): " + MousePosition);
-        if (objetoSelecionado != null)
-        {
-          sruPonto = objetoSelecionado.MatrizGlobalInversa(sruPonto);
-          Console.WriteLine("Vector2 mousePosition (Objeto): " + MousePosition);
-        }
+        // o ScanLine compara com os vértices já transformados, então usa o ponto em SRU
+        objetoSelecionado = null;
+        mundo.ScanLine(sruPonto, ref objetoSelecionado);
       }
 
       #endregion
