@@ -173,7 +173,12 @@ namespace gcgcg
       // Utilize a tecla D para remover o polígono selecionado.  
       if (estadoTeclado.IsKeyPressed(Keys.D) && objetoSelecionado != null)
       {
-        Console.WriteLine("## 3. Estrutura de dados: polígono - Tecla D");
+        // o mundo (@) não pode ser removido
+        if (objetoSelecionado.Rotulo != '@')
+        {
+          objetoSelecionado.ObjetoRemover();
+          objetoSelecionado = null;
+        }
       }
 
       // ## 4. Estrutura de dados: vértices mover
