@@ -273,15 +273,19 @@ namespace gcgcg
         Ponto4D sruPonto = Utilitario.NDC_TelaSRU(FramebufferSize.X, FramebufferSize.Y, new Ponto4D(MousePosition.X, MousePosition.Y));
         if (objetoNovo == null)
         {
+          // se tem polígono selecionado o novo vira filho dele, senão vai direto no mundo
+          Objeto paiNovo = objetoSelecionado ?? mundo;
+          Ponto4D pontoPai = paiNovo.MatrizGlobalInversa(sruPonto);
           List<Ponto4D> pontosNovo =
           [
-            new Ponto4D(sruPonto.X, sruPonto.Y),
-            new Ponto4D(sruPonto.X, sruPonto.Y),
+            new Ponto4D(pontoPai.X, pontoPai.Y),
+            new Ponto4D(pontoPai.X, pontoPai.Y),
           ];
-          objetoNovo = new Poligono(mundo, ref rotuloAtual, pontosNovo);
+          objetoNovo = new Poligono(paiNovo, ref rotuloAtual, pontosNovo);
         }
         else
         {
+          sruPonto = objetoNovo.MatrizGlobalInversa(sruPonto);
           objetoNovo.PontosAlterar(sruPonto, objetoNovo.PontosListaTamanho - 1);
           objetoNovo.PontosAdicionar(new Ponto4D(sruPonto.X, sruPonto.Y));
         }
@@ -297,6 +301,7 @@ namespace gcgcg
       if (objetoNovo != null)
       {
         Ponto4D sruPonto = Utilitario.NDC_TelaSRU(FramebufferSize.X, FramebufferSize.Y, new Ponto4D(MousePosition.X, MousePosition.Y));
+        sruPonto = objetoNovo.MatrizGlobalInversa(sruPonto);
         objetoNovo.PontosAlterar(sruPonto, objetoNovo.PontosListaTamanho - 1);
       }
 
