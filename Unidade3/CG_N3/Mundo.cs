@@ -22,7 +22,7 @@ namespace gcgcg
     private char rotuloAtual = '?';
     private Dictionary<char, Objeto> grafoLista = [];
     private Objeto objetoSelecionado = null;
-    private Objeto objetoNovo = null;
+    private Poligono objetoNovo = null;
     private Transformacao4D matrizGrafo = new();
 
 #if CG_Gizmo
@@ -88,41 +88,6 @@ namespace gcgcg
       stopwatch.Start();
       #endregion
 #endif
-
-      #region Objeto: polígono qualquer, só para testes e ajudar no desenvolvimento  
-      List<Ponto4D> pontosPoligonoBandeiraA =
-      [
-        new Ponto4D(0.25, 0.25),
-        new Ponto4D(0.75, 0.25),
-        new Ponto4D(0.75, 0.75),
-        new Ponto4D(0.50, 0.50),
-        new Ponto4D(0.25, 0.75),
-      ];
-      objetoSelecionado = new Poligono(mundo, ref rotuloAtual, pontosPoligonoBandeiraA);
-      #endregion
-
-      List<Ponto4D> teste =
-      [
-        new Ponto4D(0.0, 0.0),
-        new Ponto4D(0.2, 0.0),
-        new Ponto4D(0.2, 0.2),
-        new Ponto4D(0.0, 0.2),
-      ];
-      objetoSelecionado = new Poligono(objetoSelecionado, ref rotuloAtual, teste);
-
-      #region Objeto: polígono qualquer, só para testes e ajudar no desenvolvimento  
-      List<Ponto4D> pontosPoligonoBandeiraB =
-      [
-        new Ponto4D(-0.25, -0.25),
-        new Ponto4D(-0.75, -0.25),
-        new Ponto4D(-0.75, -0.75),
-        new Ponto4D(-0.50, -0.50),
-        new Ponto4D(-0.25, -0.75),
-      ];
-      objetoSelecionado = new Poligono(mundo, ref rotuloAtual, pontosPoligonoBandeiraB);
-      #endregion
-
-      // objetoSelecionado = null;
     }
 
     protected override void OnRenderFrame(FrameEventArgs e)
@@ -195,7 +160,13 @@ namespace gcgcg
       // Quando pressionar a tecla Enter finaliza o desenho do novo polígono.  
       if (estadoTeclado.IsKeyPressed(Keys.Enter) && objetoNovo != null)
       {
-        Console.WriteLine("## 2. Estrutura de dados: polígono - Enter");
+        // o último ponto só serve de rastro do mouse, então não entra no polígono
+        objetoNovo.PontoRemoverUltimo();
+        if (objetoNovo.PontosListaTamanho < 2)
+          objetoNovo.ObjetoRemover();
+        else
+          objetoSelecionado = objetoNovo;
+        objetoNovo = null;
       }
 
       // ## 3. Estrutura de dados: polígono
@@ -278,22 +249,34 @@ namespace gcgcg
 #if CG_DEBUG
         Console.WriteLine("MouseState.IsButtonDown(MouseButton.Right)");
 #endif
-
+        Ponto4D sruPonto = Utilitario.NDC_TelaSRU(FramebufferSize.X, FramebufferSize.Y, new Ponto4D(MousePosition.X, MousePosition.Y));
+        if (objetoNovo == null)
+        {
+          List<Ponto4D> pontosNovo =
+          [
+            new Ponto4D(sruPonto.X, sruPonto.Y),
+            new Ponto4D(sruPonto.X, sruPonto.Y),
+          ];
+          objetoNovo = new Poligono(mundo, ref rotuloAtual, pontosNovo);
+        }
+        else
+        {
+          objetoNovo.PontosAlterar(sruPonto, objetoNovo.PontosListaTamanho - 1);
+          objetoNovo.PontosAdicionar(new Ponto4D(sruPonto.X, sruPonto.Y));
+        }
       }
       if (MouseState.IsButtonReleased(MouseButton.Right))
       {
+#if CG_DEBUG
         Console.WriteLine("MouseState.IsButtonReleased(MouseButton.Right)");
+#endif
       }
       // ## 6. Visualização: rastro
       // Exiba o “rasto” ao desenhar os segmentos do polígono.  
-      if (MouseState.IsButtonDown(MouseButton.Right) && objetoNovo != null)
+      if (objetoNovo != null)
       {
         Ponto4D sruPonto = Utilitario.NDC_TelaSRU(FramebufferSize.X, FramebufferSize.Y, new Ponto4D(MousePosition.X, MousePosition.Y));
-        if (objetoSelecionado != null)
-        {
-          sruPonto = objetoSelecionado.MatrizGlobalInversa(sruPonto);
-          objetoSelecionado.PontosAlterar(sruPonto, 0);
-        }
+        objetoNovo.PontosAlterar(sruPonto, objetoNovo.PontosListaTamanho - 1);
       }
 
       // ## 9. Interação: BBox

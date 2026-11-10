@@ -14,6 +14,12 @@ namespace gcgcg
       Atualizar();
     }
 
+    public void PontoRemoverUltimo()
+    {
+      pontosLista.RemoveAt(pontosLista.Count - 1);
+      Atualizar();
+    }
+
     private void Atualizar()
     {
 
